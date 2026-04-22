@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="fr" x-data="groboxEngine()">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grobox Pro v2.0 | Ecosysteme B2B Algérie</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; scroll-behavior: smooth; }
+        .active-link { background: #4f46e5; color: white !important; box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4); }
+        .neo-card { background: white; border: 1px solid rgba(226, 232, 240, 0.6); border-radius: 2rem; transition: all 0.4s ease; }
+        .neo-card:hover { border-color: #4f46e5; transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.05); }
+        .gradient-bg { background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); }
+        .shimmer { background: linear-gradient(90deg, #f0f0f0 25%, #f8f8f8 50%, #f0f0f0 75%); background-size: 200% 100%; animation: loading 1.5s infinite; }
+        @keyframes loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    </style>
+</head>
+<body class="antialiased text-slate-900">
+
+    <div x-show="loading" class="fixed inset-0 z-[100] bg-white flex items-center justify-center">
+        <div class="flex flex-col items-center">
+            <div class="w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <p class="mt-4 font-bold text-indigo-600 animate-pulse">Grobox Pro se charge...</p>
+        </div>
+    </div>
+
+    <div class="fixed bottom-5 right-5 z-[110] space-y-2">
+        <template x-for="n in notifications" :key="n.id">
+            <div x-show="n.show" x-transition class="bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border border-white/10">
+                <i :data-lucide="n.type === 'success' ? 'check-circle' : 'info'" class="w-5 h-5 text-indigo-400"></i>
+                <span class="text-sm font-medium" x-text="n.msg"></span>
+            </div>
+        </template>
+    </div>
+
+    <template x-if="!session.isLogged">
+        <div class="min-h-screen grid grid-cols-1 lg:grid-cols-2">
+            <div class="hidden lg:flex gradient-bg items-center justify-center p-12 relative overflow-hidden text-white">
+                <div class="relative z-10 max-w-md">
+                    <h2 class="text-5xl font-extrabold mb-6 leading-tight">Digitalisez votre chaîne de distribution.</h2>
+                    <p class="text-indigo-100 text-lg mb-8">La plateforme qui connecte les usines algériennes aux détaillants en un clic. Direct, Transparent, Sécurisé.</p>
+                    <div class="flex items-center gap-4">
+                        <div class="bg-white/20 p-4 rounded-2xl backdrop-blur-md">
+                            <span class="block text-2xl font-bold">150+</span>
+                            <span class="text-xs uppercase font-bold text-indigo-200">Usines</span>
+                        </div>
+                        <div class="bg-white/20 p-4 rounded-2xl backdrop-blur-md">
+                            <span class="block text-2xl font-bold">5000+</span>
+                            <span class="text-xs uppercase font-bold text-indigo-200">Commerçants</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
+                <div class="absolute bottom-0 left-0 w-64 h-64 bg-indigo-400/20 rounded-full blur-2xl -ml-20 -mb-20"></div>
+            </div>
+
+            <div class="flex items-center justify-center p-6 bg-white">
+                <div class="w-full max-w-md">
+                    <div class="mb-10 text-center lg:text-left">
+                        <h1 class="text-4xl font-black text-slate-900 mb-2 italic">Grobox<span class="text-indigo-600 font-black">.pro</span></h1>
+                        <p class="text-slate-500 font-medium">Portail Professionnel B2B</p>
+                    </div>
+
+                    <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-8">
+                        <button @click="authMode = 'login'" :class="authMode === 'login' ? 'bg-white shadow-sm' : ''" class="flex-1 py-3 rounded-xl text-sm font-bold transition">Connexion</button>
+                        <button @click="authMode = 'signup'" :class="authMode === 'signup' ? 'bg-white shadow-sm' : ''" class="flex-1 py-3 rounded-xl text-sm font-bold transition">Inscription</button>
+                    </div>
+
+                    <form @submit.prevent="handleAuth" class="space-y-4">
+                        <template x-if="authMode === 'signup'">
+                            <div>
+                                <label class="text-xs font-bold text-slate-400 uppercase ml-1">Nom de l'entité</label>
+                                <input x-model="authForm.company" required type="text" placeholder="SARL Distrib Pro" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition mt-1">
+                            </div>
+                        </template>
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase ml-1">Email</label>
+                            <input x-model="authForm.email" required type="email" placeholder="contact@entreprise.dz" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition mt-1">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase ml-1">Mot de passe</label>
+                            <input x-model="authForm.password" required type="password" placeholder="••••••••" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition mt-1">
+                        </div>
+                        <template x-if="authMode === 'signup'">
+                            <div class="grid grid-cols-2 gap-4 pt-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" x-model="authForm.role" value="buyer" class="hidden peer">
+                                    <div class="p-4 border-2 rounded-2xl text-center peer-checked:border-indigo-600 peer-checked:bg-indigo-50 transition">
+                                        <i data-lucide="shopping-basket" class="w-6 h-6 mx-auto mb-2"></i>
+                                        <span class="text-xs font-black">ACHETEUR</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" x-model="authForm.role" value="supplier" class="hidden peer">
+                                    <div class="p-4 border-2 rounded-2xl text-center peer-checked:border-indigo-600 peer-checked:bg-indigo-50 transition">
+                                        <i data-lucide="factory" class="w-6 h-6 mx-auto mb-2"></i>
+                                        <span class="text-xs font-black">FOURNISSEUR</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </template>
+
+                        <button type="submit" class="w-full py-5 gradient-bg text-white rounded-2xl font-black shadow-xl shadow-indigo-200 hover:scale-[1.02] active:scale-95 transition mt-6">
+                            <span x-text="authMode === 'login' ? 'ACCÉDER AU DASHBOARD' : 'CRÉER MON COMPTE'"></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template x-if="session.isLogged">
+        <div class="min-h-screen flex flex-col lg:flex-row overflow-hidden">
+            
+            <aside class="hidden lg:flex flex-col w-80 bg-slate-900 h-screen sticky top-0 text-slate-300 p-6 z-50">
+                <div class="flex items-center gap-3 mb-12 px-2">
+                    <div class="w-10 h-10 gradient-bg rounded-xl flex items-center justify-center font-black text-white italic">G</div>
+                    <span class="text-xl font-black text-white tracking-tighter uppercase">Grobox Pro</span>
+                </div>
+
+                <nav class="flex-1 space-y-1">
+                    <template x-for="item in menuItems">
+                        <button @click="currentView = item.id" 
+                            :class="currentView === item.id ? 'active-link' : 'hover:bg-white/5'"
+                            class="w-full flex items-center gap-4 px-5 py-4 rounded-2xl font-bold transition-all text-sm group">
+                            <i :data-lucide="item.icon" class="w-5 h-5"></i>
+                            <span x-text="item.label"></span>
+                        </button>
+                    </template>
+                </nav>
+
+                <div class="bg-white/5 rounded-[2rem] p-6 mt-6 border border-white/5">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest">Compte Vérifié</span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mb-4">Bienvenue, <span class="text-white font-bold" x-text="session.user.company"></span></p>
+                    <button @click="logout" class="w-full py-3 bg-red-500/10 text-red-500 rounded-xl text-xs font-black hover:bg-red-500 hover:text-white transition">DÉCONNEXION</button>
+                </div>
+            </aside>
+
+            <main class="flex-1 h-screen overflow-y-auto relative bg-[#f8fafc]">
+                
+                <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl px-6 lg:px-12 py-5 border-b border-slate-200 flex justify-between items-center">
+                    <div class="flex items-center gap-4">
+                        <button class="lg:hidden p-2"><i data-lucide="menu"></i></button>
+                        <h2 class="text-xl font-extrabold text-slate-800 capitalize" x-text="currentView.replace('-',' ')"></h2>
+                    </div>
+
+                    <div class="flex items-center gap-3 md:gap-6">
+                        <div class="hidden md:flex items-center bg-slate-100 border border-slate-200 rounded-2xl px-4 py-2 focus-within:ring-2 focus-within:ring-indigo-500 transition">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                            <input type="text" x-model="searchQuery" placeholder="Produit, usine, commande..." class="bg-transparent border-none text-sm ml-2 w-48 lg:w-64 focus:ring-0">
+                        </div>
+
+                        <template x-if="session.user.role === 'buyer'">
+                            <button @click="currentView = 'panier'" class="relative p-3 bg-indigo-50 text-indigo-600 rounded-2xl hover:bg-indigo-600 hover:text-white transition group">
+                                <i data-lucide="shopping-cart" class="w-6 h-6 group-hover:scale-110 transition"></i>
+                                <span x-show="cart.length" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full ring-2 ring-white" x-text="cart.length"></span>
+                            </button>
+                        </template>
+
+                        <div class="flex items-center gap-3 pl-4 border-l border-slate-200">
+                            <div class="text-right hidden sm:block">
+                                <p class="text-xs font-black" x-text="session.user.company"></p>
+                                <p class="text-[10px] text-slate-400 uppercase font-bold" x-text="session.user.role === 'buyer' ? 'Boutique' : 'Usine'"></p>
+                            </div>
+                            <div class="w-10 h-10 rounded-full gradient-bg flex items-center justify-center text-white font-bold shadow-lg">
+                                <span x-text="session.user.company.charAt(0)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="p-6 lg:p-12 max-w-7xl mx-auto">
+
+                    <div x-show="currentView === 'dashboard'" x-transition class="space-y-10">
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                            <template x-for="stat in stats">
+                                <div class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm flex items-center gap-5">
+                                    <div :class="stat.bg" class="p-4 rounded-2xl text-white shadow-lg">
+                                        <i :data-lucide="stat.icon" class="w-6 h-6"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest" x-text="stat.label"></p>
+                                        <p class="text-2xl font-black" x-text="stat.value"></p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+                            <div class="xl:col-span-2 bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100">
+                                <div class="flex justify-between items-center mb-8">
+                                    <h3 class="text-xl font-black">Performance des Ventes</h3>
+                                    <select class="bg-slate-50 border-none rounded-xl text-xs font-bold px-4 py-2 outline-none">
+                                        <option>7 Derniers Jours</option>
+                                        <option>Ce Mois</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-end justify-between h-48 px-4 border-b border-slate-100 pb-2">
+                                    <template x-for="h in [40, 70, 45, 90, 65, 80, 55]">
+                                        <div class="w-8 gradient-bg rounded-t-lg transition-all duration-1000" :style="'height:' + h + '%'"></div>
+                                    </template>
+                                </div>
+                                <div class="flex justify-between px-4 mt-4 text-[10px] font-bold text-slate-400 uppercase">
+                                    <span>Sam</span><span>Dim</span><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span>
+                                </div>
+                            </div>
+                            
+                            <div class="xl:col-span-1 bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden">
+                                <div class="relative z-10">
+                                    <h3 class="text-xl font-black mb-2 italic">Support Premium</h3>
+                                    <p class="text-slate-400 text-sm mb-6">Besoin d'aide pour vos commandes ? Nos conseillers sont là 24/7.</p>
+                                    <button class="w-full py-4 bg-indigo-600 rounded-2xl font-bold hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/20">CONTACTER UN AGENT</button>
+                                </div>
+                                <i data-lucide="message-square" class="absolute -bottom-6 -right-6 w-32 h-32 text-white/5 rotate-12"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div x-show="currentView === 'catalogue'" x-transition>
+                        <div class="flex items-center gap-4 mb-10 overflow-x-auto pb-4 no-scrollbar">
+                            <template x-for="c in categories">
+                                <button @click="activeCat = c" 
+                                    :class="activeCat === c ? 'gradient-bg text-white' : 'bg-white text-slate-600'"
+                                    class="px-8 py-3 rounded-2xl font-bold whitespace-nowrap shadow-sm transition-all" x-text="c"></button>
+                            </template>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8">
+                            <template x-for="p in filteredProducts" :key="p.id">
+                                <div class="neo-card overflow-hidden group">
+                                    <div class="h-64 bg-slate-100 relative">
+                                        <img :src="p.img" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition duration-300 flex items-end p-6">
+                                            <button @click="addToCart(p)" class="w-full py-3 bg-white text-indigo-600 rounded-xl font-bold shadow-lg transform translate-y-4 group-hover:translate-y-0 transition duration-500">
+                                                AJOUTER RAPIDEMENT
+                                            </button>
+                                        </div>
+                                        <div class="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black text-indigo-600 shadow-sm uppercase tracking-widest" x-text="p.supplier"></div>
+                                    </div>
+                                    <div class="p-6">
+                                        <h4 class="text-lg font-black text-slate-800 mb-1" x-text="p.name"></h4>
+                                        <p class="text-xs text-slate-400 font-bold uppercase tracking-tighter mb-4" x-text="'Format: ' + p.unit"></p>
+                                        <div class="flex justify-between items-end border-t border-slate-50 pt-4">
+                                            <div>
+                                                <p class="text-[10px] font-bold text-slate-400">PRIX DE GROS</p>
+                                                <p class="text-2xl font-black text-indigo-600" x-text="p.price + ' DA'"></p>
+                                            </div>
+                                            <div class="flex gap-1">
+                                                <i data-lucide="star" class="w-3 h-3 text-yellow-400 fill-current"></i>
+                                                <i data-lucide="star" class="w-3 h-3 text-yellow-400 fill-current"></i>
+                                                <i data-lucide="star" class="w-3 h-3 text-yellow-400 fill-current"></i>
+                                                <i data-lucide="star" class="w-3 h-3 text-yellow-400 fill-current"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div x-show="currentView === 'panier'" x-transition>
+                        <div x-show="!cart.length" class="flex flex-col items-center justify-center py-20 text-center">
+                            <div class="w-32 h-32 bg-slate-100 rounded-full flex items-center justify-center mb-6">
+                                <i data-lucide="shopping-bag" class="w-12 h-12 text-slate-300"></i>
+                            </div>
+                            <h3 class="text-2xl font-black mb-2">Votre panier est vide</h3>
+                            <p class="text-slate-400 mb-8 max-w-xs">Commencez à ajouter des produits de nos meilleures usines partenaires.</p>
+                            <button @click="currentView = 'catalogue'" class="px-10 py-4 gradient-bg text-white rounded-2xl font-black shadow-lg">EXPLORER L'USINE</button>
+                        </div>
+
+                        <div x-show="cart.length" class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                            <div class="lg:col-span-2 space-y-4">
+                                <template x-for="item in cart" :key="item.id">
+                                    <div class="bg-white p-6 rounded-[2rem] border border-slate-100 flex items-center gap-6 shadow-sm animate-in fade-in slide-in-from-bottom-2">
+                                        <img :src="item.img" class="w-24 h-24 rounded-2xl object-cover bg-slate-100 ring-1 ring-slate-100">
+                                        <div class="flex-1">
+                                            <p class="text-[10px] font-black text-indigo-600 uppercase mb-1" x-text="item.supplier"></p>
+                                            <h4 class="font-black text-slate-800" x-text="item.name"></h4>
+                                            <p class="text-xl font-black mt-2 text-slate-900" x-text="(item.price * item.qty) + ' DA'"></p>
+                                        </div>
+                                        <div class="flex items-center bg-slate-50 rounded-2xl p-1">
+                                            <button @click="updateQty(item.id, -1)" class="w-10 h-10 flex items-center justify-center font-bold text-slate-400 hover:text-indigo-600 transition">-</button>
+                                            <span class="w-10 text-center font-black" x-text="item.qty"></span>
+                                            <button @click="updateQty(item.id, 1)" class="w-10 h-10 flex items-center justify-center font-bold text-slate-400 hover:text-indigo-600 transition">+</button>
+                                        </div>
+                                        <button @click="removeFromCart(item.id)" class="p-3 text-slate-300 hover:text-red-500 transition"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                                    </div>
+                                </template>
+                            </div>
+                            
+                            <div class="lg:col-span-1">
+                                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border border-slate-100 sticky top-32">
+                                    <h3 class="text-xl font-black mb-6">Récapitulatif</h3>
+                                    <div class="space-y-4 mb-8">
+                                        <div class="flex justify-between font-bold text-slate-500">
+                                            <span>Articles (<span x-text="cart.length"></span>)</span>
+                                            <span x-text="cartTotal + ' DA'"></span>
+                                        </div>
+                                        <div class="flex justify-between font-bold text-green-500 text-sm">
+                                            <span>Livraison Grobox</span>
+                                            <span class="uppercase">Gratuit</span>
+                                        </div>
+                                        <div class="border-t border-dashed border-slate-200 pt-6 flex justify-between items-center">
+                                            <span class="font-black text-lg">Total</span>
+                                            <span class="text-3xl font-black text-indigo-600" x-text="cartTotal + ' DA'"></span>
+                                        </div>
+                                    </div>
+                                    <button @click="submitOrder" class="w-full py-5 gradient-bg text-white rounded-2xl font-black shadow-lg shadow-indigo-100 hover:scale-105 active:scale-95 transition">CONFIRMER & PAYER</button>
+                                    <div class="mt-6 flex items-center gap-3 justify-center opacity-40">
+                                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                        <span class="text-[10px] font-bold uppercase tracking-widest">Paiement Sécurisé à la livraison</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div x-show="currentView === 'commandes'" x-transition>
+                        <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-50 border-b border-slate-100">
+                                    <tr>
+                                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">ID Commande</th>
+                                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Date</th>
+                                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Montant</th>
+                                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Statut</th>
+                                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-for="o in orders" :key="o.id">
+                                        <tr class="hover:bg-slate-50/50 transition cursor-pointer">
+                                            <td class="px-8 py-6 font-black text-indigo-600" x-text="o.id"></td>
+                                            <td class="px-8 py-6 text-sm font-bold text-slate-500" x-text="o.date"></td>
+                                            <td class="px-8 py-6 font-black text-slate-900" x-text="o.total + ' DA'"></td>
+                                            <td class="px-8 py-6 text-center">
+                                                <span :class="o.statusColor" class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-tighter" x-text="o.status"></span>
+                                            </td>
+                                            <td class="px-8 py-6 text-right">
+                                                <button @click="generatePDF(o)" class="p-2 bg-slate-900 text-white rounded-xl hover:scale-110 transition shadow-lg"><i data-lucide="download" class="w-4 h-4"></i></button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                            <div x-show="!orders.length" class="p-20 text-center text-slate-300 italic font-medium">Historique vide.</div>
+                        </div>
+                    </div>
+
+                    <div x-show="currentView === 'mes-produits'" x-transition>
+                        <div class="flex justify-between items-center mb-10">
+                            <h2 class="text-3xl font-black">Mon Inventaire Usine</h2>
+                            <button @click="notify('info', 'Fonctionnalité d\'ajout bientôt disponible en production.')" class="px-8 py-4 gradient-bg text-white rounded-2xl font-black flex items-center gap-3 shadow-xl">
+                                <i data-lucide="plus"></i> NOUVEAU PRODUIT
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                            <template x-for="p in myProducts" :key="p.id">
+                                <div class="bg-white p-4 rounded-[2rem] border border-slate-100 shadow-sm relative group">
+                                    <img :src="p.img" class="w-full h-40 object-cover rounded-2xl mb-4 grayscale group-hover:grayscale-0 transition duration-500">
+                                    <h4 class="font-black text-slate-800 truncate" x-text="p.name"></h4>
+                                    <p class="text-xs text-slate-400 font-bold" x-text="p.unit"></p>
+                                    <div class="mt-4 flex justify-between items-center">
+                                        <span class="font-black text-indigo-600" x-text="p.price + ' DA'"></span>
+                                        <div class="flex gap-2">
+                                            <button class="p-2 bg-slate-50 rounded-lg text-slate-400 hover:text-indigo-600 transition"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                                            <button class="p-2 bg-slate-50 rounded-lg text-slate-400 hover:text-red-600 transition"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </template>
+
+    <script>
+        function groboxEngine() {
+            return {
+                loading: true,
+                authMode: 'login',
+                currentView: 'dashboard',
+                activeCat: 'Tous',
+                searchQuery: '',
+                notifications: [],
+                
+                // STATE
+                session: JSON.parse(localStorage.getItem('grobox_session')) || { isLogged: false, user: null },
+                authForm: { email: '', password: '', company: '', role: 'buyer' },
+                cart: JSON.parse(localStorage.getItem('grobox_cart')) || [],
+                orders: JSON.parse(localStorage.getItem('grobox_orders')) || [],
+                
+                // DATA
+                categories: ['Tous', 'Epicerie', 'Boissons', 'Laiterie', 'Entretien', 'Hygiène'],
+                products: [
+                    { id: 1, name: 'Huile Elio 5L', cat: 'Epicerie', price: 620, unit: 'Bidon', supplier: 'Cevital', img: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&q=80&w=400' },
+                    { id: 2, name: 'Eau Minérale Lalla Khedidja', cat: 'Boissons', price: 180, unit: 'Pack x6', supplier: 'Lalla Khedidja', img: 'https://images.unsplash.com/photo-1548919973-5dea58b665e9?auto=format&fit=crop&q=80&w=400' },
+                    { id: 3, name: 'Lait Candia UHT 1L', cat: 'Laiterie', price: 110, unit: 'Brique', supplier: 'Tchin-Lait', img: 'https://images.unsplash.com/photo-1563636619-e91000f88f5d?auto=format&fit=crop&q=80&w=400' },
+                    { id: 4, name: 'Couscous Mama Fin 1kg', cat: 'Epicerie', price: 95, unit: 'Sachet', supplier: 'Mama', img: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&q=80&w=400' },
+                    { id: 5, name: 'Pâtes Sim Spaguetti', cat: 'Epicerie', price: 55, unit: 'Sachet 500g', supplier: 'Sim', img: 'https://images.unsplash.com/photo-1551462147-ff29053fad31?auto=format&fit=crop&q=80&w=400' },
+                    { id: 6, name: 'Javel Test 2L', cat: 'Entretien', price: 140, unit: 'Bidon', supplier: 'Henkel', img: 'https://images.unsplash.com/photo-1584622781564-1d9876a13d00?auto=format&fit=crop&q=80&w=400' }
+                ],
+
+                // COMPUTED
+                get menuItems() {
+                    const base = [{ id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' }];
+                    if (this.session.user?.role === 'buyer') {
+                        base.push({ id: 'catalogue', label: 'Catalogue Usines', icon: 'shopping-bag' });
+                        base.push({ id: 'panier', label: 'Mon Panier', icon: 'shopping-cart' });
+                    } else {
+                        base.push({ id: 'mes-produits', label: 'Mes Produits', icon: 'package' });
+                    }
+                    base.push({ id: 'commandes', label: 'Commandes', icon: 'truck' });
+                    return base;
+                },
+
+                get filteredProducts() {
+                    return this.products.filter(p => {
+                        const matchCat = this.activeCat === 'Tous' || p.cat === this.activeCat;
+                        const matchSearch = p.name.toLowerCase().includes(this.searchQuery.toLowerCase()) || p.supplier.toLowerCase().includes(this.searchQuery.toLowerCase());
+                        return matchCat && matchSearch;
+                    });
+                },
+
+                get myProducts() {
+                    return this.products.filter(p => p.supplier === this.session.user?.company);
+                },
+
+                get cartTotal() {
+                    return this.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                },
+
+                get stats() {
+                    if (this.session.user?.role === 'buyer') {
+                        return [
+                            { label: 'Dépenses Mois', value: '84.000 DA', icon: 'wallet', bg: 'bg-blue-500' },
+                            { label: 'Commandes', value: this.orders.length, icon: 'package', bg: 'bg-indigo-500' },
+                            { label: 'Économies HT', value: '12.400 DA', icon: 'trending-down', bg: 'bg-green-500' },
+                            { label: 'Points Fidelity', value: '1.250', icon: 'award', bg: 'bg-orange-500' }
+                        ];
+                    } else {
+                        return [
+                            { label: 'Ventes du jour', value: '142.500 DA', icon: 'zap', bg: 'bg-yellow-500' },
+                            { label: 'Clients actifs', value: '482', icon: 'users', bg: 'bg-indigo-500' },
+                            { label: 'Stock Alerte', value: '3', icon: 'alert-triangle', bg: 'bg-red-500' },
+                            { label: 'Revenu Mensuel', value: '1.8M DA', icon: 'bar-chart-3', bg: 'bg-green-500' }
+                        ];
+                    }
+                },
+
+                // METHODS
+                handleAuth() {
+                    this.loading = true;
+                    setTimeout(() => {
+                        this.session = { isLogged: true, user: { ...this.authForm } };
+                        localStorage.setItem('grobox_session', JSON.stringify(this.session));
+                        this.loading = false;
+                        this.notify('success', `Bienvenue chez Grobox, ${this.session.user.company} !`);
+                        this.$nextTick(() => lucide.createIcons());
+                    }, 1500);
+                },
+
+                logout() {
+                    localStorage.removeItem('grobox_session');
+                    location.reload();
+                },
+
+                addToCart(p) {
+                    const existing = this.cart.find(i => i.id === p.id);
+                    if (existing) existing.qty++;
+                    else this.cart.push({ ...p, qty: 1 });
+                    this.persist();
+                    this.notify('success', `${p.name} ajouté au panier.`);
+                },
+
+                updateQty(id, delta) {
+                    const item = this.cart.find(i => i.id === id);
+                    if (item) {
+                        item.qty += delta;
+                        if (item.qty <= 0) this.removeFromCart(id);
+                    }
+                    this.persist();
+                },
+
+                removeFromCart(id) {
+                    this.cart = this.cart.filter(i => i.id !== id);
+                    this.persist();
+                },
+
+                submitOrder() {
+                    this.loading = true;
+                    setTimeout(() => {
+                        const newOrder = {
+                            id: 'GRX-' + Math.floor(100000 + Math.random() * 900000),
+                            date: new Date().toLocaleDateString('fr-FR'),
+                            total: this.cartTotal,
+                            status: 'En attente',
+                            statusColor: 'bg-orange-100 text-orange-600',
+                            items: [...this.cart]
+                        };
+                        this.orders.unshift(newOrder);
+                        this.cart = [];
+                        this.persist();
+                        this.currentView = 'commandes';
+                        this.loading = false;
+                        this.notify('success', 'Commande transmise aux usines !');
+                    }, 2000);
+                },
+
+                persist() {
+                    localStorage.setItem('grobox_cart', JSON.stringify(this.cart));
+                    localStorage.setItem('grobox_orders', JSON.stringify(this.orders));
+                },
+
+                notify(type, msg) {
+                    const id = Date.now();
+                    this.notifications.push({ id, type, msg, show: true });
+                    setTimeout(() => {
+                        const n = this.notifications.find(x => x.id === id);
+                        if (n) n.show = false;
+                    }, 4000);
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                generatePDF(order) {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    doc.setFont("helvetica", "bold");
+                    doc.text("GROBOX PRO - FACTURE NUMERIQUE", 20, 20);
+                    doc.setFont("helvetica", "normal");
+                    doc.text(`ID Commande: ${order.id}`, 20, 30);
+                    doc.text(`Date: ${order.date}`, 20, 40);
+                    doc.text(`Client: ${this.session.user.company}`, 20, 50);
+                    doc.line(20, 60, 190, 60);
+                    doc.text(`Total de la commande: ${order.total} DA`, 20, 70);
+                    doc.text("Statut: Payement a la livraison", 20, 80);
+                    doc.save(`facture-${order.id}.pdf`);
+                    this.notify('success', 'Téléchargement de la facture lancé.');
+                },
+
+                init() {
+                    setTimeout(() => {
+                        this.loading = false;
+                        lucide.createIcons();
+                    }, 1000);
+                    this.$watch('currentView', () => this.$nextTick(() => lucide.createIcons()));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
